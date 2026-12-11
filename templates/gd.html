@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d1b">
+  <title>Group Discussion Simulator · SPARK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gd.css') }}?v=5">
+</head>
+<body data-local-tts="{{ 1 if local_tts else 0 }}" data-local-stt="{{ 1 if local_stt else 0 }}">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">S</span><span>SPARK</span></a>
+    <nav class="topnav" aria-label="Modules">
+      <a href="{{ url_for('index') }}">Video Resume</a>
+      <a href="{{ url_for('gd.index') }}" class="active">Group Discussion</a>
+    </nav>
+    <div class="topbar-right"><span class="status-dot"></span><span>SPARK CAREER COACH</span></div>
+  </header>
+
+  <main class="container">
+
+    <!-- ========== SETUP ========== -->
+    <section id="setupView">
+      <section class="hero gd-hero">
+        <div class="eyebrow"><span class="eyebrow-line"></span> GROUP DISCUSSION SIMULATOR</div>
+        <h1>Practise the room<br>before you're <span>in it.</span></h1>
+        <p>Join a campus-style GD with AI participants, each with its own personality, stance and model: opening statements, open discussion and a conclusion. Or just watch them debate.</p>
+      </section>
+
+      <div class="gd-setup">
+        <form class="glass-panel gd-card" id="setupForm" novalidate>
+          <div class="section-kicker"><span>01</span> SET UP THE ROUND</div>
+          <h2>How do you want to take part?</h2>
+
+          <div class="mode-options gd-modes" role="group" aria-label="Mode">
+            <button type="button" class="mode-card active" data-mode="join" aria-pressed="true">
+              <span class="mode-icon">◉</span><span class="mode-copy"><strong>Join the GD</strong><small>Give an opening, speak each round, conclude</small></span><span class="mode-check">✓</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="watch" aria-pressed="false">
+              <span class="mode-icon">▷</span><span class="mode-copy"><strong>Just watch</strong><small>The AI participants discuss on their own</small></span><span class="mode-check">✓</span>
+            </button>
+          </div>
+
+          <div id="nameWrap">
+            <label for="studentName">Your name <small>(the others will address you by it)</small></label>
+            <input id="studentName" type="text" maxlength="40" placeholder="e.g. Snehal" autocomplete="given-name">
+            <p class="field-error" id="nameError" hidden>Enter your name so the participants can address you.</p>
+          </div>
+
+          <label for="topicSelect">Topic</label>
+          <select id="topicSelect">
+            <option value="">Surprise me (random topic)</option>
+            {% for t in topics %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+            <option value="__custom">Write my own topic…</option>
+          </select>
+          <input id="customTopic" type="text" maxlength="200" placeholder="Type your GD topic" hidden>
+          <p class="field-error" id="topicError" hidden>Type a topic, or pick one from the list.</p>
+
+          <label for="length">Length of the open discussion</label>
+          <select id="length">
+            <option value="short" data-join="Short · 3 rounds for you" data-watch="Short · 6 turns">Short · 3 rounds for you</option>
+            <option value="medium" data-join="Medium · 5 rounds for you" data-watch="Medium · 10 turns" selected>Medium · 5 rounds for you</option>
+            <option value="long" data-join="Long · 7 rounds for you" data-watch="Long · 14 turns">Long · 7 rounds for you</option>
+          </select>
+
+          <details id="advanced"><summary>Advanced settings (optional)</summary>
+          <label for="participantCount">Number of AI participants (excluding you)</label>
+          <select id="participantCount"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select>
+          <div id="personalities"></div></details>
+          <button class="btn btn-primary gd-start" type="submit" id="startBtn">Enter the discussion room <span>→</span></button>
+          <p class="field-error" id="startError" hidden></p>
+        </form>
+
+        <aside class="glass-panel gd-card">
+          <div class="section-kicker"><span>02</span> THE PANEL</div>
+          <h2>Default panel · 4 AI participants</h2>
+          <div class="engine-note {{ 'demo' if provider == 'demo' else 'ai' }}">
+            {% if provider == 'demo' %}
+              <strong>Demo lines</strong> · {{ why_demo }} Participants use pre-written lines until an AI provider is available.
+            {% else %}
+              <strong>AI provider: {{ provider }}</strong> · Cloud providers are distributed across characters, with LM Studio and Ollama as local options. Assignments may change if a provider fails.
+            {% endif %}
+          </div>
+          {% for p in lineup %}
+          <div class="persona-card">
+            <span class="avatar" style="--c: {{ p.color }}">{{ p.name[0] }}</span>
+            <div class="persona-body">
+              <div><strong>{{ p.name }}</strong> <span class="persona-role">{{ p.role }}</span></div>
+              <p>{{ p.personality.split('. ')[0] }}.</p>
+              <span class="model-badge {{ 'demo' if not p.using }}">{{ p.using if p.using else 'demo lines' }}</span>
+              {% if p.missing %}<span class="model-hint">Wants <code>{{ p.model }}</code>: run <code>ollama pull {{ p.model }}</code></span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========== LIVE DISCUSSION ========== -->
+    <section id="roomView" hidden>
+      <div class="glass-panel room-header">
+        <div>
+          <span class="coach-label">TOPIC</span>
+          <h2 id="roomTopic"></h2>
+        </div>
+        <div class="room-meta">
+          <span class="live-chip" id="phaseChip">OPENING STATEMENTS</span>
+          <span class="room-progress" id="progress">0 / 0</span>
+          <button type="button" class="btn btn-quiet" id="voiceBtn">🔊 Voices on</button>
+          <button type="button" class="btn btn-quiet" id="pauseBtn">❚❚ Pause</button>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="room-grid">
+        <aside class="glass-panel room-people" aria-label="Participants">
+          <div class="section-kicker">PARTICIPANTS</div>
+          <ul id="peopleList"></ul>
+        </aside>
+
+        <section class="glass-panel room-chat">
+          <div class="feed" id="feed" aria-live="polite"></div>
+          <div class="floor-status" id="floorStatus"></div>
+
+          <div class="your-turn" id="yourTurn" hidden>
+            <div class="your-turn-head"><span class="pulse-dot"></span><strong id="turnTitle">Your turn</strong></div>
+            <p id="turnHint"></p>
+            <textarea id="messageInput" rows="3" maxlength="1200" placeholder="Type what you'd say…"></textarea>
+            <div class="your-turn-actions">
+              <span class="composer-hint">Enter to speak · Shift+Enter for a new line</span>
+              <button type="button" class="btn btn-quiet" id="micBtn">🎤 Speak aloud</button>
+              <button type="button" class="btn btn-quiet" id="passBtn">Pass</button>
+              <button type="button" class="btn btn-primary" id="speakBtn">Speak <span>↵</span></button>
+            </div>
+            <p class="field-error" id="speakError" hidden></p>
+          </div>
+
+          <div class="done-box" id="doneBox" hidden>
+            <strong>The discussion is over.</strong>
+            <p id="doneText"></p>
+            <div id="reportBox" class="gd-report" hidden></div>
+            <button type="button" class="btn btn-primary" id="againBtn">Start another discussion →</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer><span>SPARK</span> · Smart Placement Assessment &amp; Recruitment Kit. <span class="footer-right">A coaching tool, not an automated hiring decision.</span></footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/gd.js') }}?v=5"></script>
+</body>
+</html>

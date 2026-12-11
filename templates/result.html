@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPARK · Video Resume Feedback</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5"></head>
+<body><header class="topbar"><a class="brand" href="/"><span class="brand-mark">S</span><span>SPARK</span></a>
+<nav class="topnav" aria-label="Modules">
+      <a href="{{ url_for('index') }}" class="active">Video Resume</a>
+      <a href="{{ url_for('gd.index') }}">Group Discussion</a>
+    </nav>
+<span class="topnote">Your feedback report</span></header>
+<main class="container result-page"><div class="eyebrow">YOUR PERSONAL REVIEW</div><h1>Your next take can be <span>stronger.</span></h1><p class="muted">{% if target_role %}Target role: <b>{{ target_role }}</b> · {% endif %}{{ feedback.mode }}</p>
+<section class="report panel"><div class="score-area"><div class="score-circle"><strong>{{ feedback.score }}</strong><small>/100</small></div><div><div class="step">OVERALL CONTENT SCORE</div><h2>Keep building on this.</h2><p>{{ feedback.summary }}</p></div></div>
+<div class="report-grid"><div><h3>What is working</h3><ul class="good">{% for item in feedback.strengths %}<li>{{ item }}</li>{% endfor %}</ul></div><div><h3>What to improve</h3><ul class="improve">{% for item in feedback.improvements %}<li>{{ item }}</li>{% endfor %}</ul></div></div>
+<div class="script-box"><h3>Suggested structure</h3><p>{{ feedback.suggested_script }}</p><small>Use this as a guide. Replace placeholders with truthful details from your own experience.</small></div>
+<details><summary>Transcript analysed</summary><p class="transcript">{{ transcript }}</p></details>
+<p class="disclaimer">This score is a coaching aid based on transcript content, not a validated measure of employability. Visual presentation and audio quality are not scored in this version.</p>
+<a class="btn btn-primary inline-btn" href="{{ url_for('index') }}">Record another version ↗</a></section><footer>SPARK · Review your feedback and practise again.</footer></main></body></html>

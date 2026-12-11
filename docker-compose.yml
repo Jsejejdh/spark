@@ -1,0 +1,30 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        WHISPER_MODEL: ${WHISPER_MODEL:-base.en}
+    container_name: video_resume_coach
+    ports:
+      - "5000:5000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - FLASK_HOST=0.0.0.0
+      # Keep debug off in Docker: the debugger allows code execution for anyone who can reach the port.
+      - FLASK_DEBUG=0
+      # Inside the container, "localhost" is the container itself; this reaches Ollama on your computer.
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - LM_STUDIO_URL=http://host.docker.internal:1234/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./templates:/app/templates
+      - ./static:/app/static
+      - ./app.py:/app/app.py
+      - ./gd:/app/gd
+      - ./providers:/app/providers
+      - ./config:/app/config
+    restart: unless-stopped

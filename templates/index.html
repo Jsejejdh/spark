@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d1b">
+  <title>SPARK · Video Resume Coach</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">S</span><span>SPARK</span></a>
+    <nav class="topnav" aria-label="Modules">
+      <a href="{{ url_for('index') }}" class="active">Video Resume</a>
+      <a href="{{ url_for('gd.index') }}">Group Discussion</a>
+    </nav>
+    <div class="topbar-right"><span class="status-dot"></span><span>SPARK CAREER COACH</span><span class="topbar-divider"></span><span class="topnote">Your first impression, refined.</span></div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL VIDEO RESUME COACH</div>
+      <h1>Show them what<br>makes you <span>different.</span></h1>
+      <p>Practise with real-time guidance, record with confidence, and get a clearer picture of how your introduction comes across.</p>
+      <div class="hero-tags"><span><i>✦</i> Role-aware prompts</span><span><i>◉</i> Guided recording</span><span><i>⌁</i> Personalised review</span></div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="messages">{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <form class="studio" action="{{ url_for('review') }}" method="post" enctype="multipart/form-data" id="resumeForm">
+      <details class="setup-panel glass-panel setup-details">
+        <summary class="setup-summary"><span class="section-kicker"><span>01</span> SET YOUR SESSION</span><span class="setup-summary-copy">Configure role and coaching mode</span><span class="details-chevron">⌄</span></summary>
+        <div class="setup-details-content">
+        <h2>Let's get you ready.</h2>
+        <p class="panel-intro">A little context helps your coach give you more relevant prompts.</p>
+
+        <label for="target_role">What role are you applying for?</label>
+        <select id="target_role" name="target_role">
+          <option value="General Fresher">General Fresher</option>
+          <option value="Software Developer">Software Developer</option>
+          <option value="AI/ML Engineer">AI/ML Engineer</option>
+          <option value="Cybersecurity Analyst">Cybersecurity Analyst</option>
+          <option value="Data Analyst">Data Analyst</option>
+          <option value="Web Developer">Web Developer</option>
+          <option value="Cloud Engineer">Cloud Engineer</option>
+          <option value="Other">Other / Custom role</option>
+        </select>
+        <div class="custom-role-wrap" id="customRoleWrap" hidden>
+          <label for="customRole">Enter your target role</label>
+          <input id="customRole" type="text" placeholder="e.g. Product Support Engineer" maxlength="100">
+        </div>
+
+        <div class="mode-heading"><label>Choose your coaching style</label><span class="live-chip">2 MODES</span></div>
+        <div class="mode-options" role="group" aria-label="Coaching style">
+          <button type="button" class="mode-card active" data-mode="guided" aria-pressed="true">
+            <span class="mode-icon">◎</span><span class="mode-copy"><strong>Guided mode</strong><small>One prompt at a time</small></span><span class="mode-check">✓</span>
+          </button>
+          <button type="button" class="mode-card" data-mode="continuous" aria-pressed="false">
+            <span class="mode-icon">▤</span><span class="mode-copy"><strong>Continuous coach</strong><small>See the full roadmap</small></span><span class="mode-check">✓</span>
+          </button>
+        </div>
+        <input type="hidden" id="guidanceMode" name="guidance_mode" value="guided">
+
+        <div class="session-note"><span class="note-icon">✦</span><div><strong>Coach's note</strong><p>Don't memorise every line. Use the prompts to organise your thoughts and speak naturally.</p></div></div>
+        <div class="session-meta"><span><span class="meta-dot"></span> 5 speaking prompts</span><span>~2–3 min</span></div>
+        </div>
+      </details>
+
+      <section class="recording-panel glass-panel">
+        <div class="recording-head">
+          <div><div class="section-kicker"><span>02</span> RECORDING STUDIO</div><h2>Your space to shine.</h2></div>
+          <div class="recording-state" id="studioState"><span class="state-dot"></span> NOT RECORDING</div>
+        </div>
+
+        <div class="camera-wrap" id="cameraWrap">
+          <video id="preview" autoplay muted playsinline></video>
+          <div class="camera-placeholder" id="placeholder"><div class="camera-orbit"><span>◉</span></div><strong>Your camera preview will appear here</strong><small>Enable your camera and microphone to begin.</small></div>
+          <div class="camera-top-label"><span class="camera-live-dot"></span> CAMERA PREVIEW</div>
+          <span class="rec-indicator" id="recIndicator"><span></span> REC</span>
+          <div class="camera-bottom-label" id="cameraHint">Position yourself in the centre of the frame</div>
+          <div class="multi-person-overlay" id="multiPersonOverlay" hidden>⚠ Multiple people detected. Keep only yourself in frame.</div>
+        </div>
+          <!-- COMPACT UNIFIED LIVE COACH -->
+          <div class="compact-coach" id="compactCoach" aria-live="polite">
+            <div class="compact-coach-head"><span class="compact-coach-icon">✦</span><strong>LIVE COACH</strong><span class="compact-coach-live">MONITORING</span></div>
+            <div class="compact-coach-grid">
+              <div class="compact-coach-item" id="multiplePeopleFeedback"><span class="compact-coach-key">FRAME</span><span class="compact-coach-value" id="multiplePeopleTitle">Checking people…</span><span class="compact-coach-status" id="multiplePeopleStatus">WAITING</span><p id="multiplePeopleText">Ensure only you are visible in the frame.</p></div>
+              <div class="compact-coach-item" id="postureFeedback"><span class="compact-coach-key">POSTURE</span><span class="compact-coach-value" id="postureFeedbackTitle">Get camera ready</span><span class="compact-coach-status" id="postureStatus">WAITING</span><p id="postureFeedbackText">Position yourself so your head and shoulders are visible.</p><span class="feedback-icon" id="postureFeedbackIcon" hidden>◎</span></div>
+              <div class="compact-coach-item" id="eyeContactFeedback"><span class="compact-coach-key">EYE CONTACT</span><span class="compact-coach-value" id="eyeContactTitle">Waiting for camera</span><span class="compact-coach-status" id="eyeContactStatus">WAITING</span><p id="eyeContactText">Look towards the camera lens.</p><span class="feedback-icon" id="eyeContactIcon" hidden>◎</span></div>
+              <div class="compact-coach-item" id="lightingFeedback"><span class="compact-coach-key">LIGHTING</span><span class="compact-coach-value" id="lightingTitle">Waiting for camera</span><span class="compact-coach-status" id="lightingStatus">WAITING</span><p id="lightingText">Check that your face is clearly lit.</p><span class="feedback-icon" id="lightingIcon" hidden>☀</span></div>
+              <div class="compact-coach-item" id="sharpnessFeedback"><span class="compact-coach-key">SHARPNESS</span><span class="compact-coach-value" id="sharpnessTitle">Waiting for face</span><span class="compact-coach-status" id="sharpnessStatus">WAITING</span><p id="sharpnessText">Checking face focus.</p></div>
+              <div class="compact-coach-item" id="audioFeedback"><span class="compact-coach-key">AUDIO QUALITY</span><span class="compact-coach-value" id="audioTitle">Microphone waiting</span><span class="compact-coach-status" id="audioStatus">WAITING</span><p id="audioText">Speak naturally to check microphone level.</p></div>
+            </div>
+          </div>
+          <!-- END COMPACT UNIFIED LIVE COACH -->
+
+       <div class="record-controls">
+          <button type="button" class="btn btn-quiet" id="startCamera">
+              <span>◉</span> Enable camera
+          </button>
+
+          <button type="button" class="btn btn-primary" id="startRecord" disabled>
+              <span>●</span> Start recording
+          </button>
+
+          <button type="button" class="btn btn-stop" id="stopRecord" disabled>
+              Stop
+          </button>
+
+          <button type="button" class="btn btn-quiet" id="retakeRecord" disabled>
+              ↻ Retake
+          </button>
+
+          <button type="button" class="btn btn-primary" id="saveRecord" disabled>
+    Save Recording
+</button>
+          <button type="submit" class="btn btn-primary quick-review-btn" id="quickReviewBtn">Get AI Review →</button>
+        </div>
+        <div class="record-status" id="recordStatus" role="status" aria-live="polite">Camera is off. Enable it when you're ready.</div>
+
+        <div class="coach-card" id="coachCard">
+          <div class="coach-card-head"><div><span class="coach-label">YOUR LIVE COACH</span><h3 id="promptTitle">Start with your introduction</h3></div><div class="prompt-count" id="promptCount">01 <span>/ 05</span></div></div>
+          <p class="prompt-text" id="promptText">Tell us about yourself, your educational background and what motivated you to pursue this career.</p>
+          <div class="prompt-footer"><span class="duration-pill" id="promptDuration">◷ 30–45 seconds</span><span class="prompt-tip" id="promptTip">Tip: Start with your name and current focus.</span></div>
+          <div class="guided-controls" id="guidedControls"><button type="button" class="text-control" id="previousPrompt" disabled>← Previous</button><div class="prompt-progress" id="promptProgress"><span class="filled"></span><span></span><span></span><span></span><span></span></div><button type="button" class="btn btn-next" id="nextPrompt">Next prompt →</button></div>
+          <div class="continuous-controls" id="continuousControls" hidden><span>All prompts are visible below. Use them in your own order.</span><button type="button" class="text-control" id="showCurrentPrompt">Back to current prompt ↑</button></div>
+        </div>
+
+        <div class="continuous-roadmap" id="continuousRoadmap" hidden>
+          <div class="roadmap-heading"><strong>Your speaking roadmap</strong><span>5 KEY POINTS</span></div>
+          <div id="roadmapItems" class="roadmap-items"></div>
+        </div>
+
+        <div class="recording-tips"><span class="tips-icon">✧</span><span><strong>Quick reminder:</strong> Look at the camera lens, keep your pace natural, and use one specific example to support your skills.</span></div>
+      </section>
+
+      <details class="transcript-panel glass-panel review-details">
+        <summary class="review-summary"><span class="section-kicker"><span>03</span> REVIEW YOUR CONTENT</span><span class="review-summary-copy">Optional transcript or video upload</span><span class="details-chevron">⌄</span></summary>
+        <div class="review-details-content">
+        <div class="transcript-heading"><div><h2>Ready for your review?</h2><p class="panel-intro">Add your transcript if you have it. The review step uses it to assess your spoken content.</p></div><span class="transcript-icon">⌁</span></div>
+        <label for="transcript">Video transcript <span class="optional-label">OPTIONAL IF AUTO-TRANSCRIPTION IS CONFIGURED</span></label>
+        <textarea id="transcript" name="transcript" rows="4" placeholder="Paste what you said in your video here…"></textarea>
+        <div class="upload-row">
+            <label for="videoUpload" class="upload-label">
+                <span>＋</span> Or choose an existing video
+            </label>
+
+            <input type="file" id="videoUpload" name="video"
+              accept="video/mp4,video/webm,video/quicktime,.m4v">
+
+            <span class="micro">MP4, WebM, MOV · up to 100 MB</span>
+
+            <p id="uploadFeedback" class="upload-feedback"
+              role="alert" aria-live="polite"></p>
+        </div>
+        <div class="submit-row"><p class="privacy-note"><span>◈</span> Your transcript is processed for this review and is not saved to a database in this demo.</p><button class="btn btn-primary submit-btn" type="submit" id="submitBtn">Get my AI review <span>→</span></button></div>
+        </div>
+      </details>
+    </form>
+    <footer><span>SPARK</span> · Built to help you put your best introduction forward. <span class="footer-right">A coaching tool, not an automated hiring decision.</span></footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/recorder.js') }}?v=10"></script>
+</body>
+</html>
